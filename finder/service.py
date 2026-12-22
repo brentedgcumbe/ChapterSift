@@ -17,6 +17,10 @@ def identity(*values):
     return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
 
 
+def result_key(cfg, book, item):
+    return identity(cfg.ll_url, book["id"], item["url"], item["hash"])
+
+
 def title_key(title, author):
     # Require a known author for a text match. The library ID is also
     # checked, so a correction to the metadata does not lose the warning.
@@ -79,6 +83,7 @@ class Run:
     def __init__(self, db, cfg, books):
         self.db, self.cfg, self.books = db, cfg, books
         self.stop = threading.Event()
+        self.ready = False
         self.state = {
             "running": True,
             "message": "Preparing search…",
@@ -151,6 +156,7 @@ class Run:
         if entries is not None:
             self.publish(cached=self.state["cached"] + 1)
             return
+        previous_requests = self.state["requests"]
         ttl = cfg.days * DAY
         hits, stamp = self.page(
             source.query_url(cfg.abb_url, book),
@@ -173,22 +179,37 @@ class Run:
             # remain resumable using the underlying page cache.
             self.db.cache_put("partial:" + cache_key(cfg, book), entries, stamp)
         self.db.cache_put(cache_key(cfg, book), entries, stamp)
+        # An all-cache run or a previously decided edition needs no new review.
+        if entries and not self.ready and self.state["requests"] > previous_requests:
+            self.ready = self.db.needs_review(
+                ("send:" + item["hash"], "skip:" + result_key(cfg, book, item))
+                for item in entries
+                if item["hash"]
+            )
 
     def execute(self):
+        alert = None
         try:
             for i, book in enumerate(self.books):
                 self.check()
                 self.publish(message="Searching for " + book["title"], wait=0)
                 self.search(book)
                 self.publish(count=i + 1)
+                self.check()
             self.db.diagnostics.record(
                 "search", "cached" if self.state["cached"] == len(self.books) else "ok"
             )
             self.publish(message="Search complete.", error=False)
+            if self.ready:
+                alert = "ready"
         except Problem as ex:
             self.db.diagnostics.failure("search", ex)
             self.publish(message=ex.message, error=True)
+            if ex.code != "cancelled" and not self.stop.is_set():
+                alert = "stopped"
         except Exception:
+            if not self.stop.is_set():
+                alert = "stopped"
             self.db.diagnostics.record("search", "internal_error")
             self.publish(
                 message="Search stopped after an unexpected error. Check storage and the source page.",
@@ -196,6 +217,8 @@ class Run:
             )
         finally:
             self.publish(running=False, wait=0)
+        if alert:
+            self.db.alerts.queue(alert)
 
 
 class Finder:
@@ -217,6 +240,7 @@ class Finder:
                     "message": "Restart interrupted the search. Choose remaining titles to resume.",
                 }
             )
+            db.alerts.queue("stopped")
         for row in db.history():
             if row["status"] == "Sending":
                 db.diagnostics.record("approve", "unconfirmed")
@@ -307,7 +331,7 @@ class Finder:
                     **{k: v for k, v in item.items() if internal or k != "trackers"},
                     "magnet": source.magnet(item) if item["hash"] and not cfg.enabled else "",
                     "id": identity(revision, book, item),
-                    "key": identity(cfg.ll_url, book["id"], item["url"], item["hash"]),
+                    "key": result_key(cfg, book, item),
                 }
             )
         return {**book, "searched": stamp, "items": items, "partial": partial}
@@ -378,13 +402,16 @@ class Finder:
 
     def unknown(self, row):
         name = CLIENT_NAMES[row.get("client", "qbittorrent")]
-        return self.db.record(
+        result = self.db.record(
             {
                 **row,
                 "status": "Unconfirmed",
                 "message": f"Check {name} before taking further action. ChapterSift will not resend this hash automatically.",
             }
         )
+
+        self.db.alerts.queue("attention")
+        return result
 
     def verified(self, row, found, duplicate=False):
         client = row.get("client", "qbittorrent")
@@ -396,6 +423,7 @@ class Finder:
             f"Already in {name}. Nothing added." if duplicate else f"Found in {name} {route}."
         )
         correct = found.get("category") == CATEGORY if category else found.get("route_ok") is True
+        warning = not correct
         if not correct:
             status = "Check category" if category else "Check folder"
             message = f"Hash found in {name}. Verify its {'category' if category else 'folder'} there. ChapterSift left the existing item in place."
@@ -404,8 +432,12 @@ class Finder:
             and row["paused"]
             and not str(found.get("state", "")).lower().startswith(("paused", "stopped"))
         ):
+            warning = True
             message = f"Destination confirmed. Verify the paused state in {name}."
-        return self.db.record({**row, "status": status, "message": message})
+        result = self.db.record({**row, "status": status, "message": message})
+        if warning and row.get("status") != "Unconfirmed":
+            self.db.alerts.queue("attention")
+        return result
 
     def approve(self, revision, book_id, item_id, paused, previous=""):
         with self.action(revision) as cfg:

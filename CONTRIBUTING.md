@@ -8,6 +8,8 @@
 
 ## Optional diagnostic file
 
+For alert problems, include the provider type, whether a test arrived and the event code. Never share an Apprise URL, SMTP login, recipient address or a real notification screenshot.
+
 Once signed in, choose **Diagnostics** at the bottom of the page. Use the shortest relevant time range, check the preview and select **Download diagnostics**. Review `ChapterSift-diagnostics.txt` before manually attaching it to an issue or sharing it with an AI. The report contains version and runtime details, relative timing and fixed outcome codes. A written description is enough if the app cannot start. Never upload raw logs. See [the diagnostic guide](docs/Guide.md#p21) for retention details.
 
 ## Reporting with an AI assistant

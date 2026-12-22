@@ -28,7 +28,8 @@ The offline preview takes no setup. Start on page 5 if Docker is already running
 - [Report an issue](#p20) — File a bug or suggest an improvement.
 - [Diagnostics](#p21) — Preview and share a troubleshooting log.
 - [AI handoff](#p22) — Use the step-by-step text version safely.
-- [Technical reference](#p23) — Check interfaces and test coverage.
+- [Optional alerts](#p23) — Set up SMTP email or an Apprise URL.
+- [Technical reference](#p25) — Check interfaces and test coverage.
 
 > **What to download**  
 > Get **ChapterSift-v1.0.0-beta.1.zip** from the [GitHub pre-release](https://github.com/brentedgcumbe/ChapterSift/releases/tag/v1.0.0-beta.1). Extract it completely before opening the files. Keep the folder together.
@@ -440,18 +441,19 @@ docker compose up -d
 
 ## 19. Test one complete path
 
-Use a title you have permission to download. Record the first failing step. A partial test is useful if you label the untested steps.
+Choose a title you have permission to download. Record the first failure and any steps you skip.
 
 | Check | Expected result |
 | --- | --- |
-| 01  Preview | Simulate approval in Preview.html. The history shows a sample decision and no live download. |
-| 02  Startup | Start from the extracted folder. Open localhost or use the tunnel. Demo mode appears. |
-| 03  Import | Test a wanted audiobook and an ebook-only request. Only the wanted audio edition appears. |
+| 01  Preview | Simulate approval in Preview.html. Check the example in History. |
+| 02  Startup | Start the container. Open ChapterSift and look for Demo mode. |
+| 03  Import | Check a wanted audiobook and an ebook-only request. Only the audiobook appears in Wanted. |
 | 04  Search | Select a single title. Observe the countdown. A match, an empty result or a clear stop message appears. |
 | 05  Review | Inspect the listing, dismiss it, then restore it from History. Open approval and cancel. No submission occurs. |
 | 06  Approve | For a permitted result, approve paused once. Verify exactly one item in the chosen client and confirm the category or folder. |
 | 07  File | If appropriate, resume it manually. Verify the completed copy in the library. The original stays available to seed if configured. |
 | 08  Restart | Restart ChapterSift. Confirm that settings and History return after sign-in. |
+| 09  Alerts | Optional. Check for one test message before saving. See [pages 23–24](#p23). |
 
 ### Report a problem
 
@@ -526,23 +528,80 @@ Give your assistant this PDF or the companion docs/Guide.md. All critical action
 
 
 > **Setup request**  
-> “Help me set up ChapterSift v1.0.0-beta.1. Start by identifying whether Docker runs locally or on a server. Give one step at a time, say what success looks like and stop at the first mismatch. Leave credential entry and each download approval to me. Use only the redacted details I provide.”
+> “Help me set up ChapterSift v1.0.0-beta.1. Start by identifying whether Docker runs locally or on a server. Give one step at a time, say what success looks like and stop at the first mismatch. Leave credentials, test messages and each download approval to me. Use only the redacted details I provide.”
 
 ### A safe sequence for troubleshooting
 
 1. **Identify the environment.** Ask for OS, CPU architecture, Docker Compose version and whether the browser is on the host. Ask for the failing page and step.
 2. **Check the local service.** Start with docker compose ps. Review the safe fields on [page 21](#p21) if needed. Check that the URL matches the chosen route.
 3. **Separate the connections.** Test the read-only library first. Confirm the wanted count. Have the owner choose the source domain. Test the download client only if requested.
-4. **Preserve human control.** A search, a download approval, a decision to clear a hold and a manual resume are separate actions. A test result does not authorize the next action.
+4. **Preserve human control.** Searches, test alerts, approvals, clearing holds and resuming downloads each need permission. A test result does not authorize the next action.
 5. **Report evidence.** Distinguish simulated outcomes, observed service responses and untested stages. If uncertain, use History and the client’s own status.
 
 
 > **Never paste into an AI chat**  
-> Passwords, API keys, session cookies, raw logs, full library exports, private addresses, .env files, settings.key and volume backups must stay private.
+> Keep passwords, API keys, Apprise URLs, session cookies, raw logs, library exports, private addresses, .env, settings.key and volume backups private.
 
 <a id="p23"></a>
 
-## 23. Interfaces and test coverage
+## 23. Get alerts by email
+
+Alerts are off by default. Sign in and open **Alerts** at the bottom of the Docker app. To use an Apprise URL instead, see [page 24](#p24).
+
+![SMTP form with server, connection, port, sender, recipient, login and three event options. Example addresses only.](images/alerts.png)
+
+1. **Choose SMTP email.** Enter the hostname. Match your provider’s settings, usually STARTTLS on 587 or TLS on 465.
+2. **Enter the addresses.** Set From and To. Add your mail login and app password if required.
+3. **Choose events.** Select at least one of the three options below.
+4. **Send test alert.** Verify receipt of the real test message, then select **Save alerts** to enable notifications.
+
+### What triggers a message?
+
+| Alert | What happened and what to check |
+| --- | --- |
+| Results ready | A completed search has a valid, undecided match from a fresh lookup. Open Wanted. Empty and fully cached searches stay quiet. |
+| Search stopped | A request limit, site block, error or interrupted run stopped the search. Check progress. A manual cancellation stays quiet. |
+| Check a submission | A submission is unconfirmed or the category, folder or paused state needs checking. Open History and inspect the client before acting. |
+
+Leave both login fields blank for an anonymous relay. No encryption disables login and sends mail in clear text. Use it only on a trusted private network.
+
+
+> **Protect the login**  
+> A blank password keeps the current login if the server, port, connection and username match. Save **Off** to clear it. See [Apprise email settings](https://appriseit.com/services/email/).
+
+<a id="p24"></a>
+
+## 24. Use an Apprise URL
+
+Enter one service URL directly, or connect an existing Apprise API server to reach multiple channels. Direct connections need no extra container.
+
+![Apprise URL selected, with a private URL input, event checkboxes and separate test and save controls.](images/apprise.png)
+
+1. **Open Alerts** in the signed-in app. Select **Apprise URL** and paste your service URL. Use an address Docker can reach.
+2. **Select events.** See [page 23](#p23) for the three choices. The saved URL stays hidden. Leave it blank to reuse it.
+3. **Send test alert.** Confirm receipt before selecting **Save alerts**. The test alone leaves the old settings in place.
+
+### Example for a saved Apprise API configuration
+
+```text
+apprises://alerts.example.org/config-key
+```
+
+Replace the host and key. HTTPS protects the request. Older servers may need `?version=1`, which moves the key from a header into the URL path. See the [Apprise API guide](https://appriseit.com/services/apprise_api/).
+
+Direct options include ntfy, Gotify, Discord, Slack, Telegram, Pushover, secure email and JSON webhooks. Use the [Apprise format](https://appriseit.com/services/) for your service. Keep URLs and tokens out of reports and AI chats.
+
+### If a message fails
+
+Check the address, login, port and TLS. Look for `delivery_failed` or `queue_full` in [Diagnostics](#p21). A failed alert is never replayed and cannot trigger a download.
+
+
+> **What leaves ChapterSift**  
+> Providers see the recipient, time and a fixed message without book details, links or logs. Saving **Off** clears the destination. A message already in transit may still arrive.
+
+<a id="p25"></a>
+
+## 25. Interfaces and test coverage
 
 ChapterSift v1.0.0-beta.1 is a single-owner Docker application. The table names the components an operator or assistant may need to check.
 
@@ -558,9 +617,9 @@ ChapterSift v1.0.0-beta.1 is a single-owner Docker application. The table names 
 
 ### What was tested
 
-Isolated tests used sample records in LazyLibrarian, local HTML fixtures and paused test items in qBittorrent 4.5.2 and 5.1.0, Transmission 4.1.5 and Deluge 2.2.0. The UI was tested in Chromium and WebKit.
+Isolated tests used sample records in LazyLibrarian, local HTML fixtures and paused test items in qBittorrent 4.5.2 and 5.1.0, Transmission 4.1.5 and Deluge 2.2.0. Tests also covered Chromium, WebKit, a local SMTP server and Apprise API with a local receiver.
 
-Live AudioBookBay markup, any private dashboard, real downloads and the completed filing path still need owner testing. No changes to those systems were made during development.
+Verify the live source, notification provider, dashboard, downloads and final filing path on your system.
 
 ### Primary references
 

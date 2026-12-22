@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Download, FileText } from "lucide-react";
+import { Bell, Download, FileText } from "lucide-react";
+import { Alerts } from "./Alerts";
 import { Copy, Modal, Notice } from "./common";
 import { api, message } from "./model";
 
@@ -105,10 +106,14 @@ function Preview({ close }: { close: () => void }) {
 }
 
 export function Diagnostics() {
+  const [alerts, openAlerts] = useState(false);
   const [visible, show] = useState(false);
   return (
     <>
       <div className="support">
+        <button className="link" type="button" onClick={() => openAlerts(true)}>
+          <Bell /> Alerts
+        </button>
         <button className="link" type="button" onClick={() => show(true)}>
           <FileText /> Diagnostics
         </button>
@@ -116,6 +121,7 @@ export function Diagnostics() {
           Report an issue
         </a>
       </div>
+      {alerts && <Alerts close={() => openAlerts(false)} />}
       {visible && <Preview close={() => show(false)} />}
     </>
   );

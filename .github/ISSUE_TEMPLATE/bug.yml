@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **This report will be public.** Search existing issues first and use one report per problem. Use sample titles and placeholder addresses. Keep passwords, API keys, cookies, magnets, hashes, private addresses, reading lists, raw logs, configuration files and backups out of the report. Tell the project owner privately about suspected security problems.
+        **This report will be public.** Search existing issues first and use one report per problem. Use sample titles and placeholder addresses. Keep passwords, API keys, Apprise URLs, email addresses, cookies, magnets, hashes, private addresses, reading lists, raw logs, configuration files and backups out of the report. Tell the project owner privately about suspected security problems.
   - type: input
     id: version
     attributes:
@@ -30,6 +30,7 @@ body:
         - Transmission
         - Deluge
         - Duplicate checks or history
+        - Alerts, Apprise or SMTP
         - Diagnostics
         - Guide or documentation
         - Other

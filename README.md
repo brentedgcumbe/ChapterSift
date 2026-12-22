@@ -2,7 +2,7 @@
 
 ChapterSift is a small Docker web app for reviewing wanted audiobooks from LazyLibrarian. Choose the books to search on AudioBookBay, compare editions and approve one result at a time. Use **Search only** or connect one download client. ChapterSift supports qBittorrent, Transmission and Deluge.
 
-**[Download the first beta](https://github.com/brentedgcumbe/ChapterSift/releases/tag/v1.0.0-beta.1)** · [Quick start](Start%20Here.pdf) · [Illustrated guide](docs/ChapterSift-Guide.pdf) · [Text guide for people and AI](docs/Guide.md) · [Testing checklist](docs/Guide.md#p19)
+**[Download the first beta](https://github.com/brentedgcumbe/ChapterSift/releases/tag/v1.0.0-beta.1)** · [Quick start](Start%20Here.pdf) · [Illustrated guide](docs/ChapterSift-Guide.pdf) · [Text guide for people and AI](docs/Guide.md) · [Alerts](docs/Guide.md#p23) · [Testing checklist](docs/Guide.md#p19)
 
 Choose **ChapterSift-v1.0.0-beta.1.zip** under Assets and extract it completely. This is a test build. Live source compatibility and your final filing path need checking on your system.
 
@@ -41,7 +41,6 @@ Select **Connect a download client** and use the Web UI address that Docker can 
 
 ### Network addresses
 
-
 Use private hostnames or LAN addresses reachable from the container. A service name such as `http://lazylibrarian:5299` works on a shared Docker network. A published host port, for example `http://192.168.1.20:5299`, is usually simpler across separate Compose projects. Inside ChapterSift, localhost points back to ChapterSift. On Docker Desktop, `host.docker.internal` can reach services on the Docker computer. Use HTTPS for credentials on untrusted connections. Server certificates must be trusted.
 
 ChapterSift uses normal container networking for outgoing requests. It has no control over VPN, firewall, proxy or DNS rules. It does not automatically inherit your download client's VPN. If the searches must use a specific route, confirm the container's existing network arrangement before searching. All fonts are bundled locally. ChapterSift has no telemetry or automatic polling of indexers.
@@ -64,6 +63,28 @@ LazyLibrarian can keep a completed title marked Wanted. ChapterSift does not wri
 ### Search limits
 
 Default limits are five selected titles, three candidate detail pages per title, 20 page requests per run and 30 seconds between requests. Results are reused for seven days and empty searches for three days. Adjust these in **Settings → AudioBookBay → Adjust limits and cache**. A full 20-request run includes about 9½ minutes of waits. Search requests use the title and first results page. Candidates with title and author are ranked first, then shared title words, with M4B as a tie-breaker. All languages are allowed. A valid 40-character hexadecimal v1 hash is required. Only simple tracker addresses from the source are considered. Availability and current markup can change.
+
+## Optional alerts
+
+ChapterSift includes [Apprise](https://appriseit.com/). Alerts are off by default. They work in the running Docker app, including **Search only** mode. You can use SMTP or connect directly to a supported service without installing a separate notification server.
+
+1. Sign in and click **Alerts** at the bottom of the page. Choose one destination.
+2. For **SMTP email**, enter a hostname such as `smtp.example.org`, the connection type and port, one From address and one To address. Use your provider's settings. STARTTLS defaults to 587 and TLS to 465. Enter both the username and password for authentication. Leave both blank for an anonymous relay. **No encryption** disables login and sends mail in clear text. Use it only on a trusted private network. See [email setup with a screenshot](docs/Guide.md#p23).
+3. For **Apprise URL**, paste a single [service URL](https://appriseit.com/services/). For example, replace the host and configuration key in `apprises://alerts.example.org/config-key` to use an existing [Apprise API server](https://appriseit.com/services/apprise_api/). One saved configuration there can reach several recipients. See [URL setup](docs/Guide.md#p24).
+4. Choose the events to receive. **Send test alert** sends one real message to the entered destination without saving the form. Check the destination, then choose **Save alerts**. Saving checks the format and stores the settings. It does not send a test or prove receipt.
+5. To edit event choices, leave the saved URL or password blank. The app reuses a password only for the same server, port, connection and username. To clear the destination and login, select **Off** and **Save alerts**.
+
+| Event | When ChapterSift sends it |
+| --- | --- |
+| Results ready | Once after a completed search with a valid, undecided result from a fresh lookup. No alerts for empty or fully cached searches. |
+| Search stopped | A limit, site block, interruption or error stopped a run. Cancelling a search yourself stays quiet. |
+| Check a submission | A handoff is unconfirmed or needs a category, folder or pause check. Look at History and the download client. ChapterSift does not monitor download completion. |
+
+The URL field supports Apprise API (`apprise`, `apprises`), ntfy (`ntfy`, `ntfys`), Gotify (`gotify`, `gotifys`), Slack (`slack`), Discord (`discord`), Telegram (`tgram`), Pushover (`pover`), secure email (`mailtos`) and JSON webhooks (`json`, `jsons`). Use a trusted, final address that Docker can reach. Prefer encrypted destinations. Keep the whole URL private. Apprise API uses a configuration header by default. Older servers may need `?version=1`, which exposes the key in the URL path to access logs.
+
+Messages contain a fixed event description. They omit titles, authors, download links, hashes and logs. The destination provider can see message timing and routing information. The settings are encrypted with the same local key as the other service credentials. Passwords and Apprise URLs are never returned by the settings API.
+
+Delivery is best effort. A separate worker handles up to six pending or active events, with a 15-second limit on each attempt. ChapterSift never automatically retries a failed alert or a download. Queued messages can be dropped on restart or after a settings change. A message already in transit may still arrive. In **Diagnostics**, look for `alert_test`, `alert_ready`, `alert_stopped` or `alert_attention` with `ok`, `delivery_failed` or `queue_full`. A successful send means the receiving service accepted it. Check the final inbox or channel yourself.
 
 ## Remote server, NAS or dashboard
 
@@ -89,6 +110,7 @@ For an existing **private HTTPS reverse proxy** on the same host, finish localho
 | Empty list | Check LazyLibrarian’s audiobook status, not just the ebook wishlist. Use Refresh. Versions that omit AudioStatus require a compatible API. |
 | Unexpected source page | Check the domain and availability manually. A source redesign may require updating finder/source.py. Cached matches are separate from fresh searches. |
 | Wrong folder | Keep the item stopped and check the qBittorrent category or the client-side destination folder in Transmission or Deluge. ChapterSift does not alter your file layout. |
+| Alert missing | Verify the destination, port, access, event choices and TLS settings. Check spam or provider filters. Open Diagnostics and check for delivery_failed or queue_full. |
 | Browser reports an expired session | Sign in again. Sessions end after 12 hours or a service restart. Use History before repeating an approval. |
 | Container fails to start | Run `docker compose ps` and `docker compose logs --tail 30 finder`. Use a single replica and a local Docker named volume with write access for UID 10001. |
 
@@ -102,7 +124,7 @@ docker compose up -d
 
 **Stop and restart.** Use `docker compose stop` and `docker compose start`. For updates keep the same Compose project name and volume, back up first and run `docker compose up -d --build` from the new folder. Do not use `down -v` if you want to keep data. Use a different project name with `docker compose -p` and port for an independent installation.
 
-**Data and privacy.** The private /data volume holds the SQLite database, cache, history and settings key. Back up the entire stopped volume as sensitive data. API credentials are encrypted in the database, with the key in the same volume. A Docker host administrator or anyone with that backup can read them. The password is stored as a salted verifier. Wanted titles and decisions are stored locally. ChapterSift sends only the selected search title to the configured source and only approved magnets to the active client. Links open directly in your browser. Never send the volume, API responses with secrets or real account details to someone else. The original ZIP contains no account data.
+**Data and privacy.** The private /data volume holds the SQLite database, cache, history and settings key. Back up the entire stopped volume as sensitive data. API credentials are encrypted in the database, with the key in the same volume. A Docker host administrator or anyone with that backup can read them. The password is stored as a salted verifier. Wanted titles and decisions are stored locally. ChapterSift sends only the selected search title to the configured source and only approved magnets to the active client. If you set up alerts or send a test, ChapterSift contacts the chosen notification service. Links open directly in your browser. Never send the volume, API responses with secrets or real account details to someone else. The original ZIP contains no account data.
 
 ## Feedback and bug reports
 
@@ -129,4 +151,4 @@ pnpm run build
 python3 preview.py
 ```
 
-API references include [LazyLibrarian](https://lazylibrarian.gitlab.io/api/), [its configuration](https://lazylibrarian.gitlab.io/config_interface/), [qBittorrent 4.x](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-%28qBittorrent-4.1%29) [qBittorrent 5.x](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-%28qBittorrent-5.0%29), [Transmission RPC](https://github.com/transmission/transmission/blob/main/docs/rpc-spec.md) and [Deluge Web](https://deluge.readthedocs.io/en/latest/reference/webapi.html). See [Compose installation](https://docs.docker.com/compose/install/), [Compose networking](https://docs.docker.com/compose/how-tos/networking/) and the [OpenSSH client manual](https://man.openbsd.org/ssh.1) for deployment details. Bundled UI licenses are in THIRD-PARTY.txt.
+API references include [Apprise email](https://appriseit.com/services/email/), [LazyLibrarian](https://lazylibrarian.gitlab.io/api/), [its configuration](https://lazylibrarian.gitlab.io/config_interface/), [qBittorrent 4.x](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-%28qBittorrent-4.1%29) [qBittorrent 5.x](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-%28qBittorrent-5.0%29), [Transmission RPC](https://github.com/transmission/transmission/blob/main/docs/rpc-spec.md) and [Deluge Web](https://deluge.readthedocs.io/en/latest/reference/webapi.html). See [Compose installation](https://docs.docker.com/compose/install/), [Compose networking](https://docs.docker.com/compose/how-tos/networking/) and the [OpenSSH client manual](https://man.openbsd.org/ssh.1) for deployment details. Bundled UI licenses are in THIRD-PARTY.txt.

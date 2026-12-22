@@ -21,11 +21,13 @@ STEPS = frozenset(
 service setup_library setup_source setup_save library_read refresh
 search_start search search_results search_detail search_stop
 client_check client_submit approve dismiss restore recheck
+alert_test alert_settings alert_ready alert_stopped alert_attention
 """.split()
 )
 OUTCOMES = frozenset(
     """
 ok started interrupted cancelled cached no_matches matches
+enabled disabled delivery_failed queue_full
 invalid_input conflict not_wanted invalid_hash request_limit
 blocked redirect access_denied http_error response_limit not_html
 timeout connection_failed invalid_json library_rejected library_format

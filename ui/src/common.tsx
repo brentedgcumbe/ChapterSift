@@ -6,6 +6,7 @@ export function Secret({
   onChange,
   placeholder,
   required = true,
+  maxLength = 512,
   login = false,
   create = false,
 }: {
@@ -14,6 +15,7 @@ export function Secret({
   onChange: (v: string) => void;
   placeholder?: string;
   required?: boolean;
+  maxLength?: number;
   login?: boolean;
   create?: boolean;
 }) {
@@ -31,8 +33,10 @@ export function Secret({
           autoComplete={
             login ? "current-password" : create ? "new-password" : "off"
           }
-          maxLength={create || login ? 256 : 512}
+          maxLength={create || login ? 256 : maxLength}
           minLength={create ? 12 : 1}
+          autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
         />
         <button

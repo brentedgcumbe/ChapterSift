@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
+from .alerts import AlertUpdate
 from .auth import Access
 from .config import Model, Problem, Settings, valid_host
 from .service import Finder
@@ -209,6 +210,14 @@ def create_app(directory=None, origin=None):
         return {}
 
     protected = [Depends(require)]
+
+    @app.get("/api/alerts", dependencies=protected)
+    def alerts():
+        return finder().db.alerts.public()
+
+    @app.post("/api/alerts/{action}", dependencies=protected)
+    def save_alerts(action: Literal["save", "test"], data: AlertUpdate):
+        return finder().db.alerts.update(data, test=action == "test")
 
     @app.get("/api/diagnostics", dependencies=protected)
     def diagnostics(window: Literal["day", "week", "month", "all"] = "day"):

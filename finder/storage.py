@@ -11,6 +11,7 @@ from pathlib import Path
 
 from cryptography.fernet import Fernet
 
+from .alerts import Alerts
 from .config import Settings
 from .diagnostics import Diagnostics
 
@@ -36,14 +37,16 @@ class Store:
             CREATE TABLE IF NOT EXISTS reviews(id TEXT PRIMARY KEY, t REAL, v TEXT NOT NULL);
         """)
         path = root / "settings.key"
-        if not path.exists() and self.read("settings") is None:
+        if not path.exists() and self.read("settings") is None and self.read("alerts") is None:
             with path.open("xb") as f:
                 os.chmod(path, 0o600)
                 f.write(Fernet.generate_key())
         self.box = Fernet(path.read_bytes())
         self.diagnostics = Diagnostics(self)
+        self.alerts = Alerts(self)
 
     def close(self):
+        self.alerts.close()
         self.db.close()
         self.lock.close()
 
@@ -94,6 +97,18 @@ class Store:
                 "INSERT OR REPLACE INTO cache VALUES (?,?,?)",
                 (k, stamp or now, json.dumps(v)),
             )
+
+    def needs_review(self, entries):
+        # Check the indexed decision IDs without loading an entire reading history.
+        # A notification lookup must never turn a completed search into a failure.
+        with self.guard, contextlib.suppress(sqlite3.Error):
+            return any(
+                not self.db.execute(
+                    "SELECT 1 FROM reviews WHERE id IN (?, ?) LIMIT 1", (sent, skipped)
+                ).fetchone()
+                for sent, skipped in entries
+            )
+        return False
 
     def history(self):
         with self.guard:

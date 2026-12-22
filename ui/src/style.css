@@ -1353,3 +1353,100 @@ dialog:has(.report) {
 .inspector .notice {
   overflow-wrap: anywhere;
 }
+
+dialog:has(.alertForm) {
+  width: min(95%, 40rem);
+  font-size: clamp(16px, 1.22vw, 19px);
+}
+.alertForm .field,
+.alertForm legend {
+  font-size: 1em;
+  min-width: 0;
+  font-weight: 650;
+  margin-top: 0.7em;
+}
+.alertForm .field input,
+.alertForm .field select {
+  padding: 0.41em 0.62em;
+  min-height: 2.45em;
+}
+.alertForm .field .secret input {
+  padding-right: 3.8rem;
+  text-overflow: ellipsis;
+}
+.alertForm .hint {
+  font-size: 0.94em;
+  color: var(--muted);
+  margin: 0.5em 0;
+}
+.smtpGrid,
+.addressGrid {
+  display: grid;
+  gap: 0 0.85em;
+  grid-template-columns: minmax(0, 1.45fr) minmax(9.3em, 1fr) 6.6em;
+}
+.addressGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.alertForm .eventList {
+  margin-top: 1em;
+  padding: 0.7em 1em 0.9em;
+  border-radius: var(--radius);
+  border: var(--thin);
+  background: #f6faf9;
+}
+.eventList legend {
+  padding: 0 0.35em;
+}
+.eventList .option {
+  margin: 0.36em 0 0;
+  font-size: 1em;
+  align-items: center;
+}
+.eventList input {
+  flex-shrink: 0;
+  margin: 0;
+}
+.alertForm .notice {
+  margin-top: 0.8em;
+  font-size: 0.94em;
+}
+.alertForm footer {
+  margin-top: 1em;
+  padding-top: 1em;
+  gap: 0.5em;
+}
+.alertForm footer button {
+  font-size: 1em;
+  min-height: 2.55em;
+  padding: 0.55em 0.9em;
+  white-space: normal;
+}
+.alertForm footer button:first-child {
+  margin-right: auto;
+}
+@media (max-width: 600px) {
+  .smtpGrid {
+    grid-template-columns: minmax(0, 1fr) 6.5em;
+  }
+  .smtpGrid .field:first-child {
+    grid-column: 1/-1;
+  }
+  .addressGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .alertForm footer {
+    flex-direction: column;
+  }
+  .alertForm footer button:first-child {
+    order: 1;
+  }
+  .alertForm footer button {
+    width: 100%;
+  }
+}
+@media (max-width: 350px) {
+  .smtpGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
