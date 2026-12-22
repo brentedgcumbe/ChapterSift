@@ -1,0 +1,78 @@
+name: Bug report
+description: Report an unexpected result, a failed setup step or an error in the guide.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report will be public.** Search existing issues first and use one report per problem. Use sample titles and placeholder addresses. Keep passwords, API keys, cookies, magnets, hashes, private addresses, reading lists, raw logs, configuration files and backups out of the report. Tell the project owner privately about suspected security problems.
+  - type: input
+    id: version
+    attributes:
+      label: ChapterSift version
+      description: See VERSION in the extracted folder. Include the guide page if relevant.
+      placeholder: "v1.0.0-beta.1, page 7"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem first appear?
+      options:
+        - Offline preview
+        - Docker startup or remote access
+        - Sign-in or setup
+        - LazyLibrarian import
+        - AudioBookBay search
+        - Result review
+        - qBittorrent
+        - Transmission
+        - Deluge
+        - Duplicate checks or history
+        - Diagnostics
+        - Guide or documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Test environment
+      description: Give the relevant OS, CPU, browser, Compose and service versions, including your download client if connected. Say whether Docker runs locally or remotely. Skip anything unknown.
+      placeholder: "Linux, ARM64, Firefox, remote Docker host, search only"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use a sample title. Include the first failing step. Never repeat an uncertain approval to reproduce a bug.
+      placeholder: |
+        1. Open Preview.html.
+        2. Select The Time Machine.
+        3. Choose Next result.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results
+      description: State what you expected and what you saw. Include a short redacted error if helpful. Mark anything simulated or untested.
+      placeholder: |
+        Expected result
+        Actual result
+        Redacted message, if any
+        Steps left untested
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Reviewed diagnostic report (optional)
+      description: In the signed-in app, open Diagnostics at the bottom of the page. Choose a short time range, review the preview and select Download diagnostics. Attach the reviewed ChapterSift-diagnostics.txt here or paste a relevant excerpt. Leave out raw logs.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before posting
+      options:
+        - label: I reviewed the text and any attachments and removed private information.
+          required: true

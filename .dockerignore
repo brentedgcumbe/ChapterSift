@@ -1,0 +1,6 @@
+**
+!requirements.txt
+!finder/
+!finder/*.py
+!finder/static/
+!finder/static/**

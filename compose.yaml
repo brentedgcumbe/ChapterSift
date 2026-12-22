@@ -1,0 +1,21 @@
+name: chaptersift
+services:
+  finder:
+    build: .
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 50s
+    ports:
+      - "${FINDER_BIND:-127.0.0.1}:${FINDER_PORT:-8787}:8787"
+    environment:
+      FINDER_ORIGIN: "${FINDER_ORIGIN:-}"
+    volumes:
+      - finder-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+volumes:
+  finder-data:
