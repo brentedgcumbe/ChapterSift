@@ -6,7 +6,8 @@ services:
     init: true
     stop_grace_period: 50s
     ports:
-      - "${FINDER_BIND:-127.0.0.1}:${FINDER_PORT:-8787}:8787"
+      # FINDER_PORT changes only the published port on the Docker host.
+      - "${FINDER_BIND:-127.0.0.1}:${FINDER_PORT:-18787}:8787"
     environment:
       FINDER_ORIGIN: "${FINDER_ORIGIN:-}"
     volumes:

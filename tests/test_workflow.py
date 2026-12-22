@@ -236,9 +236,10 @@ def test_search_only_and_bad_ids(flow, cfg):
     assert not q.sends
 
 
-def test_auth_origin_and_credentials(tmp_path, cfg, monkeypatch):
+@pytest.mark.parametrize("host_port", [18787, 18788])
+def test_auth_origin_and_credentials(tmp_path, cfg, monkeypatch, host_port):
     monkeypatch.setattr(clients, "wanted", lambda c: [BOOK])
-    origin = "http://localhost:8787"
+    origin = f"http://localhost:{host_port}"
     headers = {"origin": origin, "X-Finder": "1"}
     owner = {"password": "Owner test passphrase"}
     with TestClient(create_app(tmp_path), base_url=origin, headers=headers) as c:

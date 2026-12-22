@@ -145,7 +145,7 @@ def test_smtp_on_loopback_and_no_silent_tls_downgrade():
 
 
 def test_private_alert_routes_and_stale_edits(tmp_path, monkeypatch):
-    origin = "http://localhost:8787"
+    origin = "http://localhost:18787"
     app = create_app(tmp_path)
     attempts = []
     monkeypatch.setattr(

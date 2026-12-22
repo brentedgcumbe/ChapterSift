@@ -102,7 +102,7 @@ def test_only_export_is_bounded(tmp_path):
 
 def test_export_is_private_and_works_during_failed_setup(tmp_path, monkeypatch):
     assert __version__ == (Path(__file__).parents[1] / "VERSION").read_text().strip()
-    url = "http://localhost:8787"
+    url = "http://localhost:18787"
     private = "test-credential-example"
     config = {"ll_url": "http://private.example:5299", "ll_key": private}
     calls = []

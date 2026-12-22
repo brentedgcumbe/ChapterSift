@@ -10,7 +10,8 @@ stop_with_message() {
 docker compose version >/dev/null 2>&1 || stop_with_message "Docker Compose is missing. See Start Here.pdf."
 docker info >/dev/null 2>&1 || stop_with_message "Start Docker, wait until it is running and try again."
 echo "Starting ChapterSift. The first build downloads the image and dependencies."
-docker compose up -d --build || stop_with_message "Startup failed. Check the Docker message above and the troubleshooting section in README.md."
+docker compose up -d --build || stop_with_message "Startup failed. Check the Docker message above. If the port is busy, set FINDER_PORT in .env to a free port such as 18788. See README.md."
+# Ask Docker for the actual host port mapped to the internal service.
 mapping=$(docker compose port finder 8787)
 port=${mapping##*:}
 echo "ChapterSift is mapped to $mapping"

@@ -38,11 +38,11 @@ function Offline() {
         <Copy value="docker compose up -d --build" label="Copy command" />
         <p>
           On the Docker computer, open{" "}
-          <a href="http://localhost:8787" target="_blank" rel="noreferrer">
-            http://localhost:8787
+          <a href="http://localhost:18787" target="_blank" rel="noreferrer">
+            http://localhost:18787
           </a>{" "}
-          and choose <b>Connect services</b>. For a remote server, follow the
-          guide in the ZIP.
+          and choose <b>Connect services</b>. If you changed the host port, use
+          that port instead. For a remote server, see page 6 of the guide.
         </p>
         <p>This file never collects credentials or sends downloads.</p>
       </div>

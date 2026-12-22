@@ -1,6 +1,6 @@
 # ChapterSift setup and review guide
 
-Version v1.0.0-beta.1 · [Illustrated PDF](ChapterSift-Guide.pdf) · [Repository](https://github.com/brentedgcumbe/ChapterSift)
+Version v1.0.0-beta.2 · [Illustrated PDF](ChapterSift-Guide.pdf) · [Repository](https://github.com/brentedgcumbe/ChapterSift)
 
 Use this text companion for search, step-by-step setup and AI assistance. Page numbers match the PDF.
 
@@ -32,7 +32,7 @@ The offline preview takes no setup. Start on page 5 if Docker is already running
 - [Technical reference](#p25) — Check interfaces and test coverage.
 
 > **What to download**  
-> Get **ChapterSift-v1.0.0-beta.1.zip** from the [GitHub pre-release](https://github.com/brentedgcumbe/ChapterSift/releases/tag/v1.0.0-beta.1). Extract it completely before opening the files. Keep the folder together.
+> Get **ChapterSift-v1.0.0-beta.2.zip** from the [GitHub pre-release](https://github.com/brentedgcumbe/ChapterSift/releases/tag/v1.0.0-beta.2). Extract it completely before opening the files. Keep the folder together.
 
 <a id="p3"></a>
 
@@ -107,7 +107,7 @@ docker compose up -d --build
 
 ### 3. Open the page
 
-On the Docker host, visit [http://localhost:8787](http://localhost:8787). On another computer follow [page 6](#p6) first. Choose **Connect services** when you see Demo mode.
+On the Docker host, visit [http://localhost:18787](http://localhost:18787). On another computer follow [page 6](#p6) first. Choose **Connect services** when you see Demo mode.
 
 ```sh
 docker compose ps
@@ -115,7 +115,7 @@ docker compose ps
 
 
 > **Success check**  
-> The **finder** service reports running or healthy and the page shows sample books. A dashboard, Python installation and separate database are unnecessary.
+> The **finder** service should run and show sample books. If you set a custom port, use the address from the launcher. Upgrading? See [page 18](#p18).
 
 <a id="p6"></a>
 
@@ -125,9 +125,9 @@ Use this page if Docker and your browser run on different machines. If you are a
 
 **Local port forwarding**
 
-Your browser (localhost:8787) → SSH tunnel (Your server login) → Docker host (127.0.0.1:8787)
+Your browser (localhost:18787) → SSH tunnel (Your server login) → Docker host (127.0.0.1:18787)
 
-The SSH connection carries browser traffic. The server still makes its own requests to the library and search source.
+The first port is local to the browser. The last port is the host port published by Docker on the server.
 
 ### Use an existing SSH login
 
@@ -135,10 +135,10 @@ The SSH connection carries browser traffic. The server still makes its own reque
 2. **On your computer,** replace `user` and `server` below with the SSH account and hostname. Enter the command in a terminal and leave it open.
 
 ```sh
-ssh -N -L 8787:127.0.0.1:8787 user@server
+ssh -N -L 18787:127.0.0.1:18787 user@server
 ```
 
-Now open [http://localhost:8787](http://localhost:8787). Closing that terminal closes the tunnel. The container keeps running on the server.
+Open [http://localhost:18787](http://localhost:18787). If you changed the host port, change the final port in the SSH command. Closing the terminal ends the tunnel.
 
 ### Link from a dashboard
 
@@ -146,7 +146,7 @@ Use a link that opens a new tab. A localhost link works only on the host or on a
 
 
 > **Keep the port private**  
-> The default binding is 127.0.0.1. Do not forward port 8787 from your router. Use a current Docker version and a trusted host.
+> The default binding is 127.0.0.1. Do not forward port 18787 from your router. Use a current Docker version and a trusted host.
 
 <a id="p7"></a>
 
@@ -390,7 +390,7 @@ docker compose logs --tail 30 finder
 | --- | --- |
 | No Compose file | Extract the ZIP completely. Run the commands in the directory with compose.yaml and Dockerfile. A stack editor needs the full build context. |
 | Page won’t open | Start Docker. Check the finder service and port. Use localhost on the Docker host or open the SSH tunnel on page 6. |
-| Port in use | Copy .env.example to .env, set FINDER_PORT=8788 and run docker compose up -d again. Use port 8788 in the browser and adjust the server port in the tunnel. |
+| Port in use | Edit .env or create it from .env.example. Set FINDER_PORT=18788 if free. Run docker compose up -d. Update the browser, tunnel and proxy to use 18788. |
 | Library test fails | Check the published port, base path and trusted TLS certificate. Use the final URL without a redirect. Verify API access and the read-only key. |
 | Empty library | Use Refresh. Confirm that the audio edition is Wanted and the API returns AudioStatus. Check that filters are clear. |
 | Search stops | Read the reason. A request cap is expected. After a block or unknown page, stop and check the site manually later. Do not rotate domains or proxies. |
@@ -406,11 +406,11 @@ docker compose logs --tail 30 finder
 
 ## 18. Keep settings across restarts
 
-The installation uses one Docker volume. A restart ends sign-in sessions and interrupts active searches. It preserves saved settings, cached results and decisions.
+Restarting ends sessions and interrupts searches. Your settings, results and History stay in the data volume.
 
 ### Stop and start
 
-Wait for active approvals to finish. Run these commands in the installed folder when you want to stop and later restart the service.
+Wait for approvals to finish. Run these commands in the installation folder.
 
 ```sh
 docker compose stop
@@ -429,9 +429,9 @@ docker compose up -d
 
 ### Back up and update
 
-1. Stop the service. Back up the complete `finder-data` named volume using your Docker host’s volume backup tools. Keep a private copy of any local .env settings.
-2. Extract the new release into a clean folder. Keep the same Docker host, Compose project name and volume. Restore local overrides if used.
-3. Run `docker compose up -d --build`. Sign in and check History. If an unexpected first-run screen appears, check the volume before configuring a new owner.
+1. Stop ChapterSift. Back up the entire `finder-data` volume and any local `.env` file.
+2. Extract into a clean folder. Keep the same Docker host, Compose project and volume. Restore your `.env`. Set `FINDER_PORT=18787` to replace an older override.
+3. Run `docker compose up -d --build`. Update bookmarks, tunnels and proxies to the new host port, 18787 by default. Sign in and check History. If prompted to create a new owner, check the project name and volume before continuing.
 
 
 > **Protect the entire volume**  
@@ -446,7 +446,7 @@ Choose a title you have permission to download. Record the first failure and any
 | Check | Expected result |
 | --- | --- |
 | 01  Preview | Simulate approval in Preview.html. Check the example in History. |
-| 02  Startup | Start the container. Open ChapterSift and look for Demo mode. |
+| 02  Startup | Open localhost:18787 on the Docker host. Check for Demo mode. |
 | 03  Import | Check a wanted audiobook and an ebook-only request. Only the audiobook appears in Wanted. |
 | 04  Search | Select a single title. Observe the countdown. A match, an empty result or a clear stop message appears. |
 | 05  Review | Inspect the listing, dismiss it, then restore it from History. Open approval and cancel. No submission occurs. |
@@ -458,7 +458,7 @@ Choose a title you have permission to download. Record the first failure and any
 ### Report a problem
 
 ```text
-Version: v1.0.0-beta.1
+Version: v1.0.0-beta.2
 Host OS / CPU / Docker Compose version:
 LazyLibrarian / download client versions:
 Step number and action:
@@ -528,7 +528,7 @@ Give your assistant this PDF or the companion docs/Guide.md. All critical action
 
 
 > **Setup request**  
-> “Help me set up ChapterSift v1.0.0-beta.1. Start by identifying whether Docker runs locally or on a server. Give one step at a time, say what success looks like and stop at the first mismatch. Leave credentials, test messages and each download approval to me. Use only the redacted details I provide.”
+> “Help me set up ChapterSift v1.0.0-beta.2. Start by identifying whether Docker runs locally or on a server. Give one step at a time, say what success looks like and stop at the first mismatch. Leave credentials, test messages and each download approval to me. Use only the redacted details I provide.”
 
 ### A safe sequence for troubleshooting
 
@@ -603,11 +603,11 @@ Check the address, login, port and TLS. Look for `delivery_failed` or `queue_ful
 
 ## 25. Interfaces and test coverage
 
-ChapterSift v1.0.0-beta.1 is a single-owner Docker application. The table names the components an operator or assistant may need to check.
+ChapterSift v1.0.0-beta.2 is a single-owner Docker application. The table names the components an operator or assistant may need to check.
 
 | Component | Contract |
 | --- | --- |
-| Application | Service finder, container port 8787, health check GET /health. Frontend assets are bundled. One worker owns /data. |
+| Application | Service finder. Host 127.0.0.1:18787 maps to container port 8787. Health check GET /health. One worker owns /data. |
 | LazyLibrarian | Form POST to /api with getAllBooks and audiostatus=Wanted. Each returned AudioStatus is checked. No write commands. |
 | Search source | First HTML results page for the selected title, then limited same-origin detail pages. A valid 40-digit hexadecimal v1 hash is required for a magnet. |
 | qBittorrent | Web API v2 checks the audiobooks category and hash. Paused requests use paused on 4.x and stopped on 5.x. |
@@ -617,7 +617,7 @@ ChapterSift v1.0.0-beta.1 is a single-owner Docker application. The table names 
 
 ### What was tested
 
-Isolated tests used sample records in LazyLibrarian, local HTML fixtures and paused test items in qBittorrent 4.5.2 and 5.1.0, Transmission 4.1.5 and Deluge 2.2.0. Tests also covered Chromium, WebKit, a local SMTP server and Apprise API with a local receiver.
+Beta tests covered the port change, upgrades, Chromium, WebKit, SMTP and Apprise API. Isolated checks used LazyLibrarian, local HTML and paused items in qBittorrent 4.5.2 and 5.1.0, Transmission 4.1.5 and Deluge 2.2.0.
 
 Verify the live source, notification provider, dashboard, downloads and final filing path on your system.
 
@@ -625,5 +625,5 @@ Verify the live source, notification provider, dashboard, downloads and final fi
 
 [Install Compose](https://docs.docker.com/compose/install/) · [Port publishing](https://docs.docker.com/engine/network/port-publishing/) · [OpenSSH](https://man.openbsd.org/ssh.1) · [LazyLibrarian API](https://lazylibrarian.gitlab.io/api/)
 
-[qBittorrent 4.x](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-%28qBittorrent-4.1%29) · [qBittorrent 5.x](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-%28qBittorrent-5.0%29) · [Transmission RPC](https://github.com/transmission/transmission/blob/main/docs/rpc-spec.md) · [Deluge Web](https://deluge.readthedocs.io/en/latest/reference/webapi.html) · [Beta release](https://github.com/brentedgcumbe/ChapterSift/releases/tag/v1.0.0-beta.1) · [Text guide](https://github.com/brentedgcumbe/ChapterSift/blob/main/docs/Guide.md)
+[qBittorrent 4.x](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-%28qBittorrent-4.1%29) · [qBittorrent 5.x](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-%28qBittorrent-5.0%29) · [Transmission RPC](https://github.com/transmission/transmission/blob/main/docs/rpc-spec.md) · [Deluge Web](https://deluge.readthedocs.io/en/latest/reference/webapi.html) · [Beta release](https://github.com/brentedgcumbe/ChapterSift/releases/tag/v1.0.0-beta.2) · [Text guide](https://github.com/brentedgcumbe/ChapterSift/blob/main/docs/Guide.md)
 

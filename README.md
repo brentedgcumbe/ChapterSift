@@ -2,9 +2,9 @@
 
 ChapterSift is a small Docker web app for reviewing wanted audiobooks from LazyLibrarian. Choose the books to search on AudioBookBay, compare editions and approve one result at a time. Use **Search only** or connect one download client. ChapterSift supports qBittorrent, Transmission and Deluge.
 
-**[Download the first beta](https://github.com/brentedgcumbe/ChapterSift/releases/tag/v1.0.0-beta.1)** · [Quick start](Start%20Here.pdf) · [Illustrated guide](docs/ChapterSift-Guide.pdf) · [Text guide for people and AI](docs/Guide.md) · [Alerts](docs/Guide.md#p23) · [Testing checklist](docs/Guide.md#p19)
+**[Download beta 2](https://github.com/brentedgcumbe/ChapterSift/releases/tag/v1.0.0-beta.2)** · [Quick start](Start%20Here.pdf) · [Illustrated guide](docs/ChapterSift-Guide.pdf) · [Text guide for people and AI](docs/Guide.md) · [Alerts](docs/Guide.md#p23) · [Testing checklist](docs/Guide.md#p19)
 
-Choose **ChapterSift-v1.0.0-beta.1.zip** under Assets and extract it completely. This is a test build. Live source compatibility and your final filing path need checking on your system.
+Choose **ChapterSift-v1.0.0-beta.2.zip** under Assets and extract it completely. This is a test build. Live source compatibility and your final filing path need checking on your system.
 
 ![ChapterSift sample library with a wanted list and an edition ready for review](docs/images/wanted.png)
 
@@ -22,9 +22,18 @@ Extract the ZIP into its own folder. On Windows with Docker Desktop running, ope
 docker compose up -d --build
 ```
 
-Open [ChapterSift on this computer](http://localhost:8787) once the container starts. For a server, use the SSH option below. Click **Connect services**, create a private ChapterSift password and test LazyLibrarian. Choose **Search only** to start without a client. The tests read the wanted list and check the optional client connection. They do not contact AudioBookBay or add downloads.
+Open [http://localhost:18787](http://localhost:18787) once the container starts. For a server, use the SSH option below. Click **Connect services**, create a private ChapterSift password and test LazyLibrarian. Choose **Search only** to start without a client. The tests read the wanted list and check the optional client connection. They do not contact AudioBookBay or add downloads.
 
 **Keep the default private binding.** Use a trusted host. The first person to complete local setup becomes the owner. Create the password before sharing access. A single ChapterSift owner can change settings and approve downloads. There is no anonymous live access, multiuser permission model or dashboard single sign-on.
+
+### Upgrading from the first beta
+
+The default address is now **http://localhost:18787**. The Docker host publishes port **18787** and forwards it to port **8787** inside the container. This leaves the host’s port 8787 available for another service.
+
+1. Finish any active approvals. Stop the old installation with `docker compose stop` and back up its named data volume and any private `.env` file.
+2. Extract the new ZIP in a clean folder. Keep the same Docker host, Compose project name and data volume. If you have a custom `.env`, copy it over. An explicit `FINDER_PORT` still takes precedence. Set it to `18787` or remove the override to adopt the new default.
+3. From the new folder run `docker compose up -d --build`. Check the actual published address with `docker compose port finder 8787`. The default result is `127.0.0.1:18787`.
+4. Update bookmarks, dashboard links, SSH tunnels and any reverse proxy that connects to the host port. Sign in again and check History. If you see a first-run password prompt unexpectedly, check the project name and volume before continuing.
 
 ## Set the service addresses
 
@@ -91,21 +100,22 @@ Delivery is best effort. A separate worker handles up to six pending or active e
 Run Compose on the Docker host. If you have SSH access, run this on the computer with your browser and keep the terminal open. Replace user and server with your account and host.
 
 ```sh
-ssh -N -L 8787:127.0.0.1:8787 user@server
+ssh -N -L 18787:127.0.0.1:18787 user@server
 ```
 
-Visit [localhost on the browser computer](http://localhost:8787). Closing the terminal closes the tunnel. On a different client the localhost link works only with its own tunnel.
+Visit [localhost on the browser computer](http://localhost:18787). Closing the terminal closes the tunnel. The first port in the command is for your browser. The last port is the published port on the Docker host. For a custom port such as 18788 on both ends, use `ssh -N -L 18788:127.0.0.1:18788 user@server` and open `http://localhost:18788`.
 
 For an existing **dashboard**, add a link opening ChapterSift in a new tab. Use the URL reachable by that browser. ChapterSift blocks framing, so use a normal link. No dashboard files or API credentials are needed.
 
-For an existing **private HTTPS reverse proxy** on the same host, finish localhost setup first. Copy .env.example to .env. Leave FINDER_BIND at 127.0.0.1. Set FINDER_ORIGIN to the exact external HTTPS origin, for example `https://finder.example.net`. Use a dedicated hostname at the site root with no path prefix. Forward to http://127.0.0.1:8787 and preserve the original Host and Origin headers. Reject unexpected hostnames at the proxy. Run `docker compose up -d` after edits. Use a modern Docker version and keep the listener off the public internet. See [Docker's port publishing guidance](https://docs.docker.com/engine/network/port-publishing/) for the locality caveat on engines before 28.
+For an existing **private HTTPS reverse proxy** on the same host, finish localhost setup first. Edit your .env file or create it from .env.example. Leave FINDER_BIND at 127.0.0.1. Set FINDER_ORIGIN to the exact external HTTPS origin, for example `https://finder.example.net`. Use a dedicated hostname at the site root with no path prefix. Forward to http://127.0.0.1:18787 and preserve the original Host and Origin headers. Reject unexpected hostnames at the proxy. Run `docker compose up -d` after edits. Use a modern Docker version and keep the listener off the public internet. See [Docker's port publishing guidance](https://docs.docker.com/engine/network/port-publishing/) for the locality caveat on engines before 28.
 
 ## Troubleshooting and maintenance
 
 | Symptom | Try this |
 | --- | --- |
 | Missing compose.yaml | Extract the full ZIP and open the folder containing Dockerfile and compose.yaml. Pasting YAML alone into a stack editor omits the build context. |
-| Port 8787 is busy | Copy .env.example to .env. Set FINDER_PORT=8788, run Compose again and use http://localhost:8788. For SSH, adjust the forwarded server port too. |
+| Port 18787 is busy | Edit `.env` or copy `.env.example` to `.env` if needed. Choose a free port, for example `FINDER_PORT=18788`. Run `docker compose up -d` and open `http://localhost:18788`. Adjust any tunnel or proxy too. |
+| Old bookmark opens the wrong app | Run `docker compose port finder 8787` in the ChapterSift folder. Open the reported host port. Check for a `FINDER_PORT` override in your shell or `.env`. |
 | URL or login check fails | Check the published port, protocol and prefix. Use the final address with no redirect. Verify service access from Docker. Avoid repeated failed logins. For Deluge, check its active daemon. |
 | Empty list | Check LazyLibrarian’s audiobook status, not just the ebook wishlist. Use Refresh. Versions that omit AudioStatus require a compatible API. |
 | Unexpected source page | Check the domain and availability manually. A source redesign may require updating finder/source.py. Cached matches are separate from fresh searches. |
